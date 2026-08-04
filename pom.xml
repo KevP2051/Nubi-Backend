@@ -52,6 +52,16 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-validation</artifactId>
 		</dependency>
+		<!--
+		  Boot 4 separó el cliente HTTP del servidor: 'webmvc' trae spring-web (la
+		  clase RestClient, por eso compila) pero no la autoconfiguración que
+		  publica el bean RestClient.Builder. ResendEmailSender lo inyecta, así que
+		  sin esto la app no arranca con numi.mail.provider=resend.
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-restclient</artifactId>
+		</dependency>
 
 		<!-- ========== Persistencia ========== -->
 		<dependency>

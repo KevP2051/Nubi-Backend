@@ -130,8 +130,5 @@ springdoc:
   show-actuator: false
 
 server:
-  port: 8080
-  error:
-    include-stacktrace: never
-    include-message: never
+  port: ${PORT:8080}
   shutdown: graceful
