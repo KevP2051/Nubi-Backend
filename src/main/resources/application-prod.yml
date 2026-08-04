@@ -1,0 +1,48 @@
+spring:
+  datasource:
+    # ninguna variable tiene default: si falta una, la app no arranca
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}?sslmode=${DB_SSLMODE:require}&channelBinding=${DB_CHANNEL_BINDING:require}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    show-sql: false
+  flyway:
+    # En prod las migraciones se aplican, nunca se "reparan" solas.
+    clean-disabled: true
+
+numi:
+  mail:
+    provider: ${MAIL_PROVIDER:resend}
+
+  rate-limit:
+    redis:
+      # obligatoria: sin ella la app no arranca en vez de caer a localhost
+      url: ${REDIS_URL}
+
+logging:
+  level:
+    root: INFO
+    com.numi: INFO
+    org.hibernate.SQL: WARN
+    org.springframework.security: WARN
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+server:
+  error:
+    include-stacktrace: never
+    include-message: never

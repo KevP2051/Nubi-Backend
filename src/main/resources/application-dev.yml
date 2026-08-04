@@ -1,0 +1,42 @@
+spring:
+  datasource:
+    # docker compose sobreescribe DB_HOST=postgres; sslmode=disable porque no sale de la máquina.
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:numi}?sslmode=disable&channelBinding=disable
+    username: ${DB_USER:numi}
+    password: ${DB_PASSWORD:numi}
+
+  jpa:
+    show-sql: false          # usar el logger, no esto, para respetar el formato
+    properties:
+      hibernate:
+        format_sql: true
+        highlight_sql: true
+
+numi:
+  rate-limit:
+    redis:
+      # sin URL: el Redis local no pide credenciales ni TLS
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+logging:
+  level:
+    com.numi: DEBUG
+    org.hibernate.SQL: DEBUG
+    # Descomentar para ver los parámetros que van en cada '?'
+    # org.hibernate.orm.jdbc.bind: TRACE
+    org.springframework.security: DEBUG
+    org.flywaydb: INFO
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,env,configprops,beans,mappings
+  endpoint:
+    health:
+      show-details: always
+
+springdoc:
+  swagger-ui:
+    enabled: true

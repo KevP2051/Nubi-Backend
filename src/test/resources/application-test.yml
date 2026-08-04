@@ -1,0 +1,23 @@
+# Se superpone a application.yml, no lo reemplaza. El datasource lo inyecta Testcontainers vía @ServiceConnection.
+
+numi:
+  jwt:
+    # Fijo, no real; cumple los 64 bytes de HS512 igual que en producción.
+    secret: 672W9EfPc9x8zwLZNEaOw+tSnwXntEJNmwyoXCpUA2sJoQw+SI3f5TJgBwMm6nqo0WEeszq4fEVG+EI83u8eaw==
+    access-ttl: PT15M
+    refresh-ttl: P30D
+    issuer: numi
+
+  # Desactivado: un job a mitad de aserción haría los tests no deterministas. Debe ir
+  # dentro de este mismo bloque 'numi' o un segundo 'numi:' pisaría el secret de arriba.
+  scheduler:
+    enabled: false
+
+  # Desactivado: los IT hacen decenas de logins seguidos. RateLimitIT lo reactiva aparte.
+  rate-limit:
+    enabled: false
+
+logging:
+  level:
+    org.testcontainers: WARN
+    com.github.dockerjava: WARN

@@ -1,0 +1,32 @@
+# Todo lo que no necesita el build. Reduce el contexto y evita
+# invalidar capas por archivos que no afectan al artefacto.
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+.git/
+.gitignore
+.gitattributes
+
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+docs/
+*.md
+
+docker-compose*.yml
+Dockerfile
+.dockerignore
+
+.env
+.env.*
+!.env.example
+
+*.log
+.DS_Store
+Thumbs.db

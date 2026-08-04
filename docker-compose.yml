@@ -1,0 +1,98 @@
+name: numi
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: numi-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-numi}
+      POSTGRES_USER: ${POSTGRES_USER:-numi}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD - copia .env.example a .env}
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # PG 18 usa PGDATA=/var/lib/postgresql/18/docker; montar en .../data (pre-PG18) pierde los datos al recrear el contenedor.
+      - numi-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-numi} -d ${POSTGRES_DB:-numi}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks: [numi-net]
+
+  redis:
+    image: redis:8-alpine
+    container_name: numi-redis
+    restart: unless-stopped
+    command:
+      # appendonly: los contadores de rate limit sobreviven a un reinicio
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - allkeys-lru
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - numi-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    networks: [numi-net]
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: numi-api:local
+    container_name: numi-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      # fijo, no configurable: este compose ES el entorno de desarrollo
+      SPRING_PROFILES_ACTIVE: dev
+      # nombres de servicio, no ${DB_HOST}: evita apuntar por accidente a Neon
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-numi}
+      DB_USER: ${POSTGRES_USER:-numi}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      # comillas obligatorias: el ':' del mensaje rompe el parseo YAML sin ellas
+      JWT_SECRET: "${JWT_SECRET:?falta JWT_SECRET - generar con 'openssl rand -base64 64'}"
+      JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-PT15M}
+      JWT_REFRESH_TTL: ${JWT_REFRESH_TTL:-P30D}
+      MAIL_PROVIDER: ${MAIL_PROVIDER:-log}
+      MAIL_FROM: ${MAIL_FROM:-Nubi <onboarding@resend.dev>}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    ports:
+      - "${API_PORT:-8080}:8080"
+    networks: [numi-net]
+
+volumes:
+  numi-pgdata:
+    name: numi-pgdata
+  numi-redis-data:
+    name: numi-redis-data
+
+networks:
+  numi-net:
+    name: numi-net
+    driver: bridge
