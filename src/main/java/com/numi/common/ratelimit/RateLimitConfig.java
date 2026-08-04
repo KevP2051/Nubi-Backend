@@ -35,6 +35,13 @@ public class RateLimitConfig {
     @Value("${numi.rate-limit.redis.timeout:500ms}")
     private Duration redisTimeout;
 
+    // Lettuce usa el timeout del RedisURI para ESTABLECER la conexión, no solo
+    // para cada comando. Con los 500 ms de arriba no entra el handshake TLS +
+    // AUTH contra un Redis gestionado en otra región y la app no arranca. El
+    // fail-open por comando lo sigue dando requestTimeout(redisTimeout) abajo.
+    @Value("${numi.rate-limit.redis.connect-timeout:10s}")
+    private Duration redisConnectTimeout;
+
     @Bean(destroyMethod = "shutdown")
     RedisClient rateLimitRedisClient() {
         RedisURI uri = buildUri();
@@ -47,14 +54,14 @@ public class RateLimitConfig {
     private RedisURI buildUri() {
         if (StringUtils.hasText(redisUrl)) {
             RedisURI uri = RedisURI.create(redisUrl.trim());
-            uri.setTimeout(redisTimeout);
+            uri.setTimeout(redisConnectTimeout);
             return uri;
         }
 
         return RedisURI.builder()
                 .withHost(redisHost)
                 .withPort(redisPort)
-                .withTimeout(redisTimeout)
+                .withTimeout(redisConnectTimeout)
                 .build();
     }
 

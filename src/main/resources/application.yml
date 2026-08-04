@@ -79,6 +79,9 @@ numi:
 
     redis:
       timeout: ${REDIS_TIMEOUT:500ms} # corto a propósito: fail-open si Redis tarda
+      # Solo para abrir la conexión: el handshake TLS contra un Redis gestionado
+      # en otra región no cabe en los 500 ms de arriba.
+      connect-timeout: ${REDIS_CONNECT_TIMEOUT:10s}
 
     login:
       capacity: ${RATE_LIMIT_LOGIN_CAPACITY:5}
